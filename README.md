@@ -9,17 +9,17 @@
 
 #### 2.Acceder al asistente de lanzamiento de EC2: En el buscador superior de la consola escribe EC2 y selecciona el servicio. En el panel principal de EC2, haz clic en el botón naranja Launch instance (Lanzar instancia). Se abre el formulario "Launch an instance".
 
-![lanzar instancia]('./imagenes/lanzar instancia.png')
+![lanzar instancia](./imagenes/lanzar_instancia.png)
 ---
 
 #### 3.Configurar nombre y sistema operativo (AMI): Asigna un nombre descriptivo en Name (ej. Servidor-Publico). Selecciona Ubuntu (Ubuntu Server 24.04 LTS), asegurándote de que tenga la etiqueta Free tier eligible. La imagen seleccionada muestra arquitectura de 64 bits (x86) y etiqueta de capa gratuita.
 
-![aws](./imagenes/aws.png)
+![crear maquina tipo ubuntu](./imagenes/Ubuntu.png)
 ---
 
 #### 4.Seleccionar tipo de instancia y crear par de claves: En Instance type, deja seleccionado t3.micro. En Key pair (login), haz clic en Create new key pair, dale un nombre, deja el formato en .pem (para SSH en Linux/Mac o Windows moderno) y haz clic en Create key pair para descargar el archivo. El archivo .pem se descarga en tu ordenador y su nombre queda seleccionado en el desplegable de Key pair.
 
-![aws](./imagenes/aws.png)
+![crear claves](./imagenes/crearclave.png)
 
 ---
 
@@ -28,20 +28,20 @@
 ---
 
 #### 6.Verificar la creación de la instancia. Regresamos al panel de Instancias (Instances) y esperamos unos segundos hasta que el Estado de la instancia (Instance state) cambie de Pendiente (Pending) a En ejecución (Running). A continuación, seleccionamos la instancia y comprobamos en la pestaña inferior Detalles (Details) que tiene asignada una Dirección IPv4 pública (Public IPv4 address).
-![aws](./imagenes/aws.png)
+![verificar que se creo la instancia](./imagenes/instanciacreada.png)
 
 ---
 
 ### 7.Configurar el Elastic Block Store (EBS). Una vez creada la instancia, nos dirigimos al apartado Volúmenes (Volumes) en el menú izquierdo y seleccionamos el volumen asociado a nuestra máquina. Con él marcado, hacemos clic en Acciones (Actions) y seleccionamos Modificar volumen (Modify volume).
 
-![aws](./imagenes/aws.png)
+![elastic block store](./imagenes/Elastic_block_store.png)
 
 ##### A continuación, introducimos 50 GB en el campo de tamaño y hacemos clic en Modificar (Modify). El sistema solicitará confirmación; volvemos a pulsar Modificar para aplicar los cambios.
 
-![aws](./imagenes/aws.png)
+![modificar volumen](./imagenes/modificar_el_volumen.png)
 ##### A continuación, recargamos la página pulsando la tecla F5 y comprobamos que ya aparecen los 50 GB asignados.
 
-![Verificar que el volumen tenga 50gb](https://gvaedu-my.sharepoint.com/:i:/r/personal/oscmarlac_alu_edu_gva_es/Documents/linkazolab/imagenes/volumen%20modificado.png?d=w228ee4a16e564c8990ede2f3f9e5e7dd&csf=1&web=1&e=sH5RgF)
+![Verificar que el volumen tenga 50gb](./imagenes/volumen_modificado.png)
 ---
 ### 8. Conectarse a la instancia mediante SSH 
 
