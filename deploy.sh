@@ -70,6 +70,7 @@ PUBLIC_IP="$(curl -4fsS --max-time 4 https://checkip.amazonaws.com 2>/dev/null |
 PRESTASHOP_HOST="prestashop.${PUBLIC_IP}.nip.io"
 NEXTCLOUD_HOST="nextcloud.${PUBLIC_IP}.nip.io"
 GHOST_HOST="ghost.${PUBLIC_IP}.nip.io"
+DEFAULT_TRUSTED_PROXIES="172.16.0.0/12,10.0.0.0/8,192.168.0.0/16"
 
 # 4. Directorio de trabajo y variables (.env)
 APP_DIR="/opt/web-stack"
@@ -82,6 +83,7 @@ PUBLIC_IP=${PUBLIC_IP}
 PRESTASHOP_HOST=${PRESTASHOP_HOST}
 NEXTCLOUD_HOST=${NEXTCLOUD_HOST}
 GHOST_HOST=${GHOST_HOST}
+TRUSTED_PROXIES=${DEFAULT_TRUSTED_PROXIES}
 MARIADB_ROOT_PASSWORD=cambiar_root_pass_seguro
 MARIADB_DATABASE=ghost_db
 MARIADB_USER=ghost_user
@@ -111,6 +113,10 @@ else
   else
     echo "GHOST_HOST=${GHOST_HOST}" >> .env
   fi
+  if ! grep -q "^TRUSTED_PROXIES=" .env; then
+    echo "TRUSTED_PROXIES=${DEFAULT_TRUSTED_PROXIES}" >> .env
+  fi
+  chmod 600 .env
 fi
 
 # shellcheck disable=SC1091
@@ -128,13 +134,17 @@ chmod 600 "$APP_DIR/certs/selfsigned.key"
 
 # 6. Script SQL inicial de MariaDB (se ejecuta al crear db_data por primera vez)
 cat <<EOF > init-db.sql
-CREATE DATABASE IF NOT EXISTS ${NEXTCLOUD_DB_NAME} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER IF NOT EXISTS '${NEXTCLOUD_DB_USER}'@'%' IDENTIFIED BY '${NEXTCLOUD_DB_PASSWORD}';
-GRANT ALL PRIVILEGES ON ${NEXTCLOUD_DB_NAME}.* TO '${NEXTCLOUD_DB_USER}'@'%';
+CREATE DATABASE IF NOT EXISTS \`${MARIADB_DATABASE}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS '${MARIADB_USER}'@'%' IDENTIFIED BY '${MARIADB_PASSWORD}';
+GRANT ALL PRIVILEGES ON \`${MARIADB_DATABASE}\`.* TO '${MARIADB_USER}'@'%';
 
-CREATE DATABASE IF NOT EXISTS ${PRESTASHOP_DB_NAME} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS \`${NEXTCLOUD_DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS '${NEXTCLOUD_DB_USER}'@'%' IDENTIFIED BY '${NEXTCLOUD_DB_PASSWORD}';
+GRANT ALL PRIVILEGES ON \`${NEXTCLOUD_DB_NAME}\`.* TO '${NEXTCLOUD_DB_USER}'@'%';
+
+CREATE DATABASE IF NOT EXISTS \`${PRESTASHOP_DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS '${PRESTASHOP_DB_USER}'@'%' IDENTIFIED BY '${PRESTASHOP_DB_PASSWORD}';
-GRANT ALL PRIVILEGES ON ${PRESTASHOP_DB_NAME}.* TO '${PRESTASHOP_DB_USER}'@'%';
+GRANT ALL PRIVILEGES ON \`${PRESTASHOP_DB_NAME}\`.* TO '${PRESTASHOP_DB_USER}'@'%';
 
 FLUSH PRIVILEGES;
 EOF
@@ -289,7 +299,7 @@ services:
       - "nextcloud_data:/var/www/html"
     environment:
       NEXTCLOUD_TRUSTED_DOMAINS: "*.nip.io * localhost"
-      NEXTCLOUD_TRUSTED_PROXIES: "172.16.0.0/12"
+      NEXTCLOUD_TRUSTED_PROXIES: "${TRUSTED_PROXIES}"
       OVERWRITECLIURL: "https://${NEXTCLOUD_HOST}"
       OVERWRITEPROTOCOL: "https"
       MYSQL_HOST: "db"
@@ -312,6 +322,7 @@ services:
       - "prestashop_data:/var/www/html"
     environment:
       PS_DEV_MODE: "0"
+      PS_TRUSTED_PROXIES: "${TRUSTED_PROXIES}"
       DB_SERVER: "db"
       DB_NAME: "${PRESTASHOP_DB_NAME}"
       DB_USER: "${PRESTASHOP_DB_USER}"
@@ -333,9 +344,43 @@ volumes:
   prestashop_data:
 EOF
 
-# 9. Levantar servicios y recargar Nginx
-docker compose up -d
+# 9. Levantar base de datos y asegurar bases de datos/usuarios de todas las apps
+docker compose up -d db
+until [[ "$(docker inspect -f '{{.State.Health.Status}}' mariadb 2>/dev/null || true)" == "healthy" ]]; do
+  sleep 2
+done
+
+docker compose exec -T db mariadb -u root -p"${MARIADB_ROOT_PASSWORD}" -e "
+  CREATE DATABASE IF NOT EXISTS \`${MARIADB_DATABASE}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+  CREATE USER IF NOT EXISTS '${MARIADB_USER}'@'%' IDENTIFIED BY '${MARIADB_PASSWORD}';
+  ALTER USER '${MARIADB_USER}'@'%' IDENTIFIED BY '${MARIADB_PASSWORD}';
+  GRANT ALL PRIVILEGES ON \`${MARIADB_DATABASE}\`.* TO '${MARIADB_USER}'@'%';
+
+  CREATE DATABASE IF NOT EXISTS \`${NEXTCLOUD_DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+  CREATE USER IF NOT EXISTS '${NEXTCLOUD_DB_USER}'@'%' IDENTIFIED BY '${NEXTCLOUD_DB_PASSWORD}';
+  ALTER USER '${NEXTCLOUD_DB_USER}'@'%' IDENTIFIED BY '${NEXTCLOUD_DB_PASSWORD}';
+  GRANT ALL PRIVILEGES ON \`${NEXTCLOUD_DB_NAME}\`.* TO '${NEXTCLOUD_DB_USER}'@'%';
+
+  CREATE DATABASE IF NOT EXISTS \`${PRESTASHOP_DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+  CREATE USER IF NOT EXISTS '${PRESTASHOP_DB_USER}'@'%' IDENTIFIED BY '${PRESTASHOP_DB_PASSWORD}';
+  ALTER USER '${PRESTASHOP_DB_USER}'@'%' IDENTIFIED BY '${PRESTASHOP_DB_PASSWORD}';
+  GRANT ALL PRIVILEGES ON \`${PRESTASHOP_DB_NAME}\`.* TO '${PRESTASHOP_DB_USER}'@'%';
+
+  FLUSH PRIVILEGES;
+"
+
+# Levantar el resto de servicios y recrear si cambió el entorno
+docker compose up -d --remove-orphans --force-recreate ghost nextcloud prestashop nginx
 docker compose exec -T nginx nginx -s reload 2>/dev/null || true
+
+# Configurar Apache en PrestaShop para detectar HTTPS desde proxy inverso
+docker compose exec -T prestashop sh -c '
+  a2enmod setenvif headers >/dev/null 2>&1 || true
+  printf "SetEnvIf X-Forwarded-Proto \"^https$\" HTTPS=on\n" > /etc/apache2/conf-available/proxy-https.conf
+  printf "ServerName localhost\n" > /etc/apache2/conf-available/servername.conf
+  a2enconf proxy-https servername >/dev/null 2>&1 || true
+  apache2ctl graceful
+' >/dev/null 2>&1 || true
 
 # 10. Actualizar Nextcloud a HTTPS y dominio actual si ya estaba instalado
 if docker compose exec -T nextcloud test -f /var/www/html/config/config.php 2>/dev/null; then
@@ -354,8 +399,8 @@ if [[ -n "${SHOP_URL_TABLE}" ]]; then
     UPDATE \`${PREFIX}configuration\` SET value='${PRESTASHOP_HOST}' WHERE name IN ('PS_SHOP_DOMAIN','PS_SHOP_DOMAIN_SSL');
     UPDATE \`${PREFIX}configuration\` SET value='1' WHERE name IN ('PS_SSL_ENABLED','PS_SSL_ENABLED_EVERYWHERE');
   " >/dev/null 2>&1 || true
-  docker compose exec -T prestashop rm -rf /var/www/html/var/cache/prod/* /var/www/html/var/cache/dev/* 2>/dev/null || true
 fi
+docker compose exec -T prestashop rm -rf /var/www/html/var/cache/prod/* /var/www/html/var/cache/dev/* 2>/dev/null || true
 
 echo "Stack desplegado con HTTPS:"
 echo "  - PrestaShop: https://${PRESTASHOP_HOST}/"
