@@ -9,7 +9,7 @@
 
 #### 2.Acceder al asistente de lanzamiento de EC2: En el buscador superior de la consola escribe EC2 y selecciona el servicio. En el panel principal de EC2, haz clic en el botón naranja Launch instance (Lanzar instancia). Se abre el formulario "Launch an instance".
 
-![lanzar instancia](./imagenes/lanzar instancia.png)
+![lanzar instancia]('./imagenes/lanzar instancia.png')
 ---
 
 #### 3.Configurar nombre y sistema operativo (AMI): Asigna un nombre descriptivo en Name (ej. Servidor-Publico). Selecciona Ubuntu (Ubuntu Server 24.04 LTS), asegurándote de que tenga la etiqueta Free tier eligible. La imagen seleccionada muestra arquitectura de 64 bits (x86) y etiqueta de capa gratuita.
