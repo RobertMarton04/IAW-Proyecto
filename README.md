@@ -3,7 +3,7 @@
 ## Guia paso a paso
 
 #### 1.Iniciar el laboratorio y abrir la consola de AWS: En tu curso de Canvas (AWS Academy), entra al módulo Learner Lab y haz clic en el botón Start Lab en la parte superior. Espera a que el indicador junto a "AWS" pase de rojo a verde y haz clic sobre AWS para abrir la consola en una pestaña nueva.Verification: La consola de administración de AWS se abre mostrando la barra superior y el selector de región (asegúrate de estar en N. Virginia / us-east-1 u Oregon / us-west-2, que son las regiones habilitadas por defecto en Academy).
-![aws](https://gvaedu-my.sharepoint.com/:i:/r/personal/oscmarlac_alu_edu_gva_es/Documents/linkazolab/imagenes/aws.png?d=w086c9ad0cd074ad59a7c47257d0be7ba&csf=1&web=1&e=gOXlu2)
+![aws](./imagenes/aws.png)
 
 ---
 
@@ -14,13 +14,12 @@
 
 #### 3.Configurar nombre y sistema operativo (AMI): Asigna un nombre descriptivo en Name (ej. Servidor-Publico). Selecciona Ubuntu (Ubuntu Server 24.04 LTS), asegurándote de que tenga la etiqueta Free tier eligible. La imagen seleccionada muestra arquitectura de 64 bits (x86) y etiqueta de capa gratuita.
 
-![crear maquina tipo ubuntu](https://gvaedu-my.sharepoint.com/:i:/r/personal/oscmarlac_alu_edu_gva_es/Documents/linkazolab/imagenes/Captura%20de%20pantalla%202026-12-07%20105052.png?d=wfa0e42ceb8724532af3e08b403379df0&csf=1&web=1&e=PdjQOH)
-
+![aws](./imagenes/aws.png)
 ---
 
 #### 4.Seleccionar tipo de instancia y crear par de claves: En Instance type, deja seleccionado t3.micro. En Key pair (login), haz clic en Create new key pair, dale un nombre, deja el formato en .pem (para SSH en Linux/Mac o Windows moderno) y haz clic en Create key pair para descargar el archivo. El archivo .pem se descarga en tu ordenador y su nombre queda seleccionado en el desplegable de Key pair.
 
-![crear claves](https://gvaedu-my.sharepoint.com/:i:/r/personal/oscmarlac_alu_edu_gva_es/Documents/linkazolab/imagenes/crearclave.png?d=we404d3a311d74d6bbb9040c0b2ebd28c&csf=1&web=1&e=KJ4XFv)
+![aws](./imagenes/aws.png)
 
 ---
 
@@ -29,18 +28,17 @@
 ---
 
 #### 6.Verificar la creación de la instancia. Regresamos al panel de Instancias (Instances) y esperamos unos segundos hasta que el Estado de la instancia (Instance state) cambie de Pendiente (Pending) a En ejecución (Running). A continuación, seleccionamos la instancia y comprobamos en la pestaña inferior Detalles (Details) que tiene asignada una Dirección IPv4 pública (Public IPv4 address).
-![verificar que se creo la instancia](https://gvaedu-my.sharepoint.com/:i:/r/personal/oscmarlac_alu_edu_gva_es/Documents/linkazolab/imagenes/instanciacreada.png?d=wa6d37cf5d43847798d9d491de531069b&csf=1&web=1&e=6E7Dak)
+![aws](./imagenes/aws.png)
 
 ---
 
 ### 7.Configurar el Elastic Block Store (EBS). Una vez creada la instancia, nos dirigimos al apartado Volúmenes (Volumes) en el menú izquierdo y seleccionamos el volumen asociado a nuestra máquina. Con él marcado, hacemos clic en Acciones (Actions) y seleccionamos Modificar volumen (Modify volume).
 
-![elastic block store](https://gvaedu-my.sharepoint.com/:i:/r/personal/oscmarlac_alu_edu_gva_es/Documents/linkazolab/imagenes/Elastic%20block%20store.png?d=w7e738ae4d1d94006b25fbaf77fe144f9&csf=1&web=1&e=64CXgG)
+![aws](./imagenes/aws.png)
 
 ##### A continuación, introducimos 50 GB en el campo de tamaño y hacemos clic en Modificar (Modify). El sistema solicitará confirmación; volvemos a pulsar Modificar para aplicar los cambios.
 
-![modificar volumen](https://gvaedu-my.sharepoint.com/:i:/r/personal/oscmarlac_alu_edu_gva_es/Documents/linkazolab/imagenes/modificar%20el%20volumen.png?d=w5ce928d0a3d74237ae2a313896f81c12&csf=1&web=1&e=kgwLbF)
-
+![aws](./imagenes/aws.png)
 ##### A continuación, recargamos la página pulsando la tecla F5 y comprobamos que ya aparecen los 50 GB asignados.
 
 ![Verificar que el volumen tenga 50gb](https://gvaedu-my.sharepoint.com/:i:/r/personal/oscmarlac_alu_edu_gva_es/Documents/linkazolab/imagenes/volumen%20modificado.png?d=w228ee4a16e564c8990ede2f3f9e5e7dd&csf=1&web=1&e=sH5RgF)
