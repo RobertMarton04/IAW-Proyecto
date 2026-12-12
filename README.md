@@ -115,13 +115,15 @@ sudo ./desplegar.sh
 
 ## ⚠️ Aviso importante: Finalización de la instalación
 
-Una vez desplegados los contenedores o servicios, **la instalación inicial no está completa**. Para finalizar la configuración de **Nextcloud** y **PrestaShop**, es necesario acceder a cada servicio a través del navegador web y completar sus respectivos asistentes de instalación:
+Una vez desplegados los contenedores o servicios, **la instalación y configuración inicial no están completas**. Para finalizar la puesta en marcha de **Nextcloud**, **PrestaShop** y **Ghost**, es necesario acceder a cada servicio a través del navegador web y completar sus respectivos asistentes:
 
 * **Nextcloud:** Accede a `http://<IP_O_DOMINIO_NEXTCLOUD>` (o `https://`) desde tu navegador para crear la cuenta de administrador y finalizar el despliegue.
+
 * **PrestaShop:** Accede a `http://<IP_O_DOMINIO_PRESTASHOP>` (o `https://`) desde tu navegador para seguir el asistente de instalación web (idioma, datos de la tienda, base de datos y usuario administrador).
 
-> **Nota:** Recuerda eliminar o restringir el acceso a la carpeta `/install` de PrestaShop una vez finalizada la configuración si el sistema lo solicita.
+* **Ghost:** Aunque el servicio arranque por defecto, no viene configurado. Para acceder al panel de administración y crear la cuenta inicial debes entrar expresamente a `http://<IP_O_DOMINIO_GHOST>/ghost` (o `https://<IP_O_DOMINIO_GHOST>/ghost`).
 
+> **Nota:** En el caso de PrestaShop, recuerda eliminar o restringir el acceso a la carpeta `/install` una vez finalizada la configuración si el sistema lo solicita.
 
 
 
